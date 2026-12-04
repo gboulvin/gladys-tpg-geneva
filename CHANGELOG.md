@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Added
 
 - First version of the tpg Geneva integration: one device per tpg stop (minutes before the next two departures, next line and destination), polled from the tpg open-data API.
@@ -24,4 +26,5 @@ the notes of the version's GitHub Release.
 
 - The template's demo devices, Open-Meteo weather example, and their manifest entries, tests and documentation.
 
-[Unreleased]: https://github.com/gboulvin/gladys-tpg-geneva/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-tpg-geneva/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-tpg-geneva/releases/tag/v1.1.0
