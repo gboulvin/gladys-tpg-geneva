@@ -1,45 +1,46 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Integration configuration, filled in by the user from the manifest
+// `config_schema`. Defaults MUST stay consistent with the manifest defaults.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  // Minutes before departure at which the `departure_soon` scene trigger fires.
+  alert_minutes: 5,
+  // Seconds between two reads of a stop. Gladys polls at most once a minute:
+  // slower intervals are applied by skipping polls (see createPoller).
+  poll_frequency: 60,
 };
+
+// tpg stop codes are short upper-case codes (CVIN, MAIL, PLPA...).
+const STOP_CODE = /^[A-Z0-9]{2,10}$/;
+
+/**
+ * Parse the free-text list of stops ("CVIN, MAIL;PLPA") into unique, upper-case
+ * codes. Invalid entries are dropped: they would only produce failing requests.
+ * @param {unknown} raw
+ * @returns {string[]}
+ */
+export function parseStopCodes(raw) {
+  const codes = String(raw ?? '')
+    .split(/[\s,;]+/)
+    .map((code) => code.trim().toUpperCase())
+    .filter((code) => STOP_CODE.test(code));
+  return [...new Set(codes)];
+}
 
 /**
  * Merge the user config with the defaults.
  * @param {Record<string, unknown>} raw config returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const number = (value, fallback) => {
+    const parsed = Number(value ?? fallback);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    api_key: String(raw.api_key ?? '').trim(),
+    stop_codes: parseStopCodes(raw.stop_codes),
+    alert_minutes: number(raw.alert_minutes, DEFAULT_CONFIG.alert_minutes),
+    poll_frequency: number(raw.poll_frequency, DEFAULT_CONFIG.poll_frequency),
   };
 }
