@@ -1,41 +1,29 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
-//
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Scene actions. Declared in the manifest `scene_actions`, keyed by the same
+// `key`; index.js registers each with `gladys.onSceneAction`.
+//   - fields arrive resolved (a `source: devices` field is a device external_id);
+//   - resolve the declared scalar `outputs`; throwing fails this action only.
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
-
-const logger = createLogger({ name: 'scenes' });
+import { findStopCode } from './devices/index.js';
+import { getDepartures } from './service.js';
+import { MESSAGES } from './i18n.js';
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  // Live read of a stop (optionally filtered on one line) for the scene to use.
+  async get_next_departure(gladys, { fields, config }) {
+    const stopCode = findStopCode(gladys, config, { external_id: fields.device });
+    if (!stopCode) {
+      throw new Error(MESSAGES.unknownStop.en);
+    }
+    const data = await getDepartures(config, stopCode, { force: true });
+    const line = String(fields.line ?? '').trim();
+    const next = data.departures.find((d) => !line || d.line.toLowerCase() === line.toLowerCase());
+    return {
+      found: Boolean(next),
+      minutes: next ? next.minutes : -1,
+      line: next ? next.line : '',
+      destination: next ? next.destination : '',
+    };
   },
 };

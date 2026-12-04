@@ -12,6 +12,16 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the tpg Geneva integration, created from the Gladys JavaScript template.
+- First version of the tpg Geneva integration: one device per tpg stop (minutes before the next two departures, next line and destination), polled from the tpg open-data API.
+- Scene trigger `departure_soon`, scene action `get_next_departure` and dashboard widget `next_departures`.
+- Manifest texts and documentation in English, French, German and Spanish; Switzerland only (`countries`), cloud transport.
+
+### Changed
+
+- SDK `@gladysassistant/integration-sdk` checked: already at the latest version (0.16.1).
+
+### Removed
+
+- The template's demo devices, Open-Meteo weather example, and their manifest entries, tests and documentation.
 
 [Unreleased]: https://github.com/gboulvin/gladys-tpg-geneva/commits/main
